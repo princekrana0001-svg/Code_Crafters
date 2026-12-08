@@ -5,7 +5,9 @@
 A **local-first, deterministic web app** (installable PWA). Zero runtime dependencies, no build step, no accounts, no database — the request never leaves the browser.
 
 🔴 **Live:** https://briefready-project.vercel.app 
+
 🩺 **Health (read-only):** https://briefready-project.vercel.app/api/health 
+
 📦 Repo: this repository (public)
 
 ---

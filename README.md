@@ -1,122 +1,683 @@
-# BriefReady — Code Sprinters
+# BriefReady
 
-> **Paste a messy client request → get an evidenced, editable draft brief that quotes what's confirmed, flags what's vague, and asks what's missing — without inventing a single fact.**
+> **Curated client clarity, preserved verbatim.**
 
-A **local-first, deterministic web app** (installable PWA). Zero runtime dependencies, no build step, no accounts, no database — the request never leaves the browser.
+**Live Demo:** [https://code-crafters-alpha-ruby.vercel.app/](https://code-crafters-alpha-ruby.vercel.app/) · **Health Endpoint:** [`/api/health`](https://code-crafters-alpha-ruby.vercel.app/api/health)
 
-🔴 **Live:** https://code-crafters-alpha-ruby.vercel.app/
+**Version:** `1.1` · **Stack:** Pure Vanilla HTML / CSS / JS (Zero Build Step, Zero Frameworks) · **Architecture:** Local-First PWA (`0` External Requests) · **Tests:** `87 / 87` Passing (`node --test`) · **Hosting:** Vercel Static + Read-Only Serverless `/api/health`
 
-🩺 **Health (read-only):** https://code-crafters-alpha-ruby.vercel.app/api/health 
-
-📦 Repo: this repository (public)
+**BriefReady** turns messy, ambiguous client messages (chats, emails, intake notes) into **evidenced draft briefs**, **verbatim exclusion lists**, **prioritized clarification questions**, **merged Pass 2 updates**, **full-state serverless share links**, and **Scope Drift Radar** checks — **100% locally inside the user's browser** with zero remote database, zero third-party CDNs, and zero AI guesswork.
 
 ---
 
-## What it does
+## Live Links & 30-Second Judge Walkthrough
 
-| Step | What happens |
-|---|---|
-| 1 · Paste | Paste a chat/email message, pick one of **13 example cards** (status chips computed live), or import a `.txt`. Visible **50,000-char** cap; Ctrl/⌘+Enter works |
-| 2 · Analyse | Deterministic engine splits clauses and extracts deliverables, scope, features, constraints, dates, owners, purpose — with **exact UTF-16 offsets + line numbers** for every quote |
-| 3 · Review (I-1) | The original is **annotated inline**: green = confirmed & quoted, amber wavy = vague term (click → why + the question that resolves it), red = gap marker. Readiness dial shows **x/9** essentials |
-| 4 · Findings | Confirmed / Unclear / Missing lists — every item carries its **verbatim quote**; negations land in **“Explicitly NOT included”** |
-| 5 · Ask | Prioritised **P1/P2/P3** client questions with impact labels; copy one / copy all / email-ready text |
-| 6 · Merge (I-2) | Paste the client's written reply → Missing→Confirmed upgrades **cited from the answer**; conflicts preserved side-by-side; immutable snapshots; score animates |
-| 7 · Radar (I-3) | Mark an agreed baseline → paste a newer client message → **Added / Changed / Conflict / Already agreed / Needs review**, quoted from both sides. Human decides |
-| 8 · Brief & checklist | Editable **DRAFT** brief (letterhead + stamp) and deliverables checklist; edits autosave to local history |
-| 9 · Export & share | Copy text / Markdown / `.md` download / email-ready questions / **print-to-PDF** (clean print stylesheet) / **share link** (`#br1.` URL-hash codec: request + replies + edits + exclusions, compressed when supported, 8,000-char cap with copy fallback, privacy warning first) |
-| 10 · Extras | Local history (10 projects, versioned storage + memory fallback) · welcome tour · system-states gallery · offline banner · dark mode · demo sign-in (clearly labeled; credentials never leave the device) · landing video hero |
-
-## Run locally
-
-```bash
-# any static server works — no npm install needed (zero dependencies)
-python3 -m http.server 8000        # or: npx serve .
-# open http://localhost:8000
-```
-
-## Test
-
-```bash
-node --test tests/briefready.test.js    # 87 checks, Node's built-in runner, no deps
-# or via npm script if package.json is present: npm test
-```
-
-The suite covers 9 groups: input validation · UTF-16 span provenance · detection rules & 9 dimensions · negation/exclusions · determinism · pass-2 merge & immutable snapshots · storage v1 persistence/recovery · share codec & exports · Scope Drift Radar + security/PWA statics + performance budget (median < 15 ms, p95 < 40 ms over 100 runs, 50k-char input < 150 ms).
-
-## Deploy (Vercel)
-
-1. Import this repo → framework preset **Other** → no build command → Deploy.
-2. **Deployment Protection OFF** so judges can open the URL logged out.
-3. `vercel.json` already ships security headers: `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'` + `nosniff`, `no-referrer`, `Permissions-Policy`. SW is served `no-cache`.
-4. `api/health.js` is a read-only serverless function → `GET /api/health` returns `{ ok: true, mode: "local-first", … }`. It stores nothing.
-5. PWA: `manifest.webmanifest` + versioned `sw.js` (precaches only same-origin assets incl. self-hosted fonts and the hero video) — **works offline after the first successful visit**.
-
-Verify after deploy:
-
-```bash
-curl -I https://code-crafters-alpha-ruby.vercel.app/         # 200 + CSP headers
-curl -s https://code-crafters-alpha-ruby.vercel.app/api/health # {"ok":true,...}
-# then open the URL in an incognito window and run the smoke flow below
-```
-
-## 60-second smoke flow for judges
-
-Live app → click **“Bakery website”** example → **Request** tab (click an amber word → popover) → **Findings** (every point quoted; “Explicitly NOT included” if negated) → **Questions** (Copy all) → paste demo reply → **Merge** (score animates, e.g. 1/9 → 8/9, conflicts kept) → **Radar** (set baseline → paste changed message → Conflict with both quotes) → **Brief** (edit a line; save status shows) → **Export** (Copy Markdown / create share link → open in new tab) → Print preview → dark mode → mobile width (dock nav) → collapse… n/a, use the hamburger.
-
-## Project structure
-
-```
-index.html               app shell (landing video hero, skip link, offline banner)
-assets/                  ambient hero video (mp4/webm) + poster
-css/styles.css           "Editorial Stationery" design system (+ dark theme)
-css/print.css            print stylesheet (only the brief prints)
-css/fonts.css            @font-face for self-hosted fonts
-fonts/                   Bodoni Moda · Gelasio · Raleway woff2 (SIL OFL, latin)
-js/analyzer.js           deterministic engine: spans/offsets/line numbers, 9 dimensions,
-                         negation→exclusions, pass-2 merge, scope-drift radar
-js/app.js                SPA router + views (welcome, new, project tabs, radar, states, …)
-js/data.js               demo accounts, 13 examples, sample replies, seed projects
-js/storage.js            versioned localStorage adapter (probe + memory fallback)
-js/share.js              #br1. URL-fragment share codec (deflate-raw/base64url + fallback, 8k cap)
-js/export.js             copy/clipboard fallback, Markdown download, email text, print
-js/icons.js              inline SVG icon set
-tests/briefready.test.js  87-check verification suite (node --test)
-api/health.js            read-only health endpoint (Vercel function, no storage)
-manifest.webmanifest     PWA manifest
-sw.js                    versioned app-shell service worker
-vercel.json              security headers + SW no-cache
-```
-
-## Privacy & safety
-
-- **No accounts, analytics, cookies, or runtime network calls** — analysis is 100% local; the CSP proves it (`default-src 'self'`; fonts self-hosted).
-- All user-supplied text is rendered through escaped DOM APIs only — XSS payloads are inert (covered by tests).
-- Share links contain the request + brief **unencrypted** by design: the UI warns before creating one, and links cannot be revoked (there is no server).
-- **Human oversight:** nothing is auto-filled — unresolved fields read “To be confirmed”, every upgrade cites the client's written answer, conflicts are never silently overwritten, and the Radar only flags for a human decision.
-- Input is capped at 50,000 chars with a visible counter (no silent truncation).
-
-## Disclosures (event rules)
-
-- **Rule 7:** AI assistance (Claude Code via Arena) was used for planning and code **during the official build window (5–8 Dec 2026)**; all output was reviewed, tested and edited by the team. See `docs/DISCLOSURES.md` if present in your submission pack.
-- **Rule 4/6:** all product code in this repo was committed inside the build window; commit history is honest and inspectable.
-- Licences: code is original (MIT — add `LICENSE` if missing); fonts are SIL Open Font License (self-hosted); no datasets, no copyrighted material, no third-party runtime packages.
-
-## Team — Code Sprinters (We Code Coders Hackathon)
-
-| Member | Role | Contribution |
+| Resource | Live URL | Status |
 |---|---|---|
-| Shivansh Gupta | PM / Product (Team Lead) | PDFs & decks, forms, judging mapping, demo script, final pitch |
-| Smeet Jariwala | Frontend | App shell, sidebar/dock, annotated view, dark mode, a11y, print |
-| Prafull Mayank Singh | Backend / Engine | analyzer (spans, dimensions, negation, merge, radar), share codec, storage, 87 tests |
-| Prince Rana | QA & Testing | Test matrix & fixtures, interviews/survey, user testing, Lighthouse |
-| Omkar Solat | DevOps / Deploy | Public repo + in-window commits, Vercel deploy + headers, PWA/SW, api/health, CI, link checks |
-| Abhay Parihar | Docs & Demo | README/docs, landing video asset, demo video |
+| **Production Web App** | [https://code-crafters-alpha-ruby.vercel.app/](https://code-crafters-alpha-ruby.vercel.app/) | Static SPA · Strict CSP · `0` external requests |
+| **Read-Only Health API (`GET` / `HEAD`)** | [https://code-crafters-alpha-ruby.vercel.app/api/health](https://code-crafters-alpha-ruby.vercel.app/api/health) | `200 OK` JSON · `no-store` · `POST` → `405` |
+| **PWA Manifest** | [https://code-crafters-alpha-ruby.vercel.app/manifest.webmanifest](https://code-crafters-alpha-ruby.vercel.app/manifest.webmanifest) | Offline app-shell (`briefready-shell-v7`) |
 
-## Known limitations (honest)
+**Try it in 30 seconds:**
+1. Open **[code-crafters-alpha-ruby.vercel.app](https://code-crafters-alpha-ruby.vercel.app/)** → note the **`DEMO ONLY — no real accounts`** badge and tap any team role (`Smeet Jariwala` selected by default) → click **`Sign in & open dashboard →`**.
+2. Click **`Bakery website`** example (or append *"No blog needed. No mobile app."*) → click **`Analyse request →`**.
+3. Open **Brief** tab → check **`Explicitly NOT included`** + right-side Outline counter.
+4. Open **Reply** tab → choose the full sample reply → click **Merge** to see the score jump (`2/9 → 7/9` or `8/9`).
+5. Click **`Copy share link`** and open the `#br1....` URL in an **Incognito window** → verify it re-merges locally with the upgraded score and **`incl. client answers (merged)`** chip (zero backend storage!).
+6. Open **Settings** → try **Dark** espresso theme & **Ambient background** (`Everywhere` / `Sign-in` / `Off`).
 
-- Rule engine covers English-language patterns; anything unrecognized is labelled **Unclear / Needs review**, never guessed — “not detected” ≠ “absent”.
-- The x/9 readiness dial counts confirmed essential dimensions; it is **not** a % of total scope.
-- Offline works only after a successful first online visit (service-worker cache).
-- Share links are unencrypted and non-revocable by design (no server).
-- Demo sign-in screen is a labelled demo only — the product has no real accounts.
+---
+
+## Table of Contents
+
+1. [Live Links & 30-Second Judge Walkthrough](#live-links--30-second-judge-walkthrough)
+2. [Why BriefReady?](#why-briefready)
+3. [Key Features](#key-features)
+4. [System Architecture Diagram](#system-architecture-diagram)
+5. [End-to-End Workflow Diagram](#end-to-end-workflow-diagram)
+6. [Full-State Share Link Flow (Sequence Diagram)](#full-state-share-link-flow-sequence-diagram)
+7. [Entity-Relationship (ER) Diagram](#entity-relationship-er-diagram)
+8. [9 Brief Readiness Dimensions](#9-brief-readiness-dimensions)
+9. [Demo Accounts & Team](#demo-accounts--team)
+10. [Application Routes](#application-routes)
+11. [API Reference (`/api/health`)](#api-reference-apihealth)
+12. [Security, Privacy & CSP](#security-privacy--csp)
+13. [Project Structure](#project-structure)
+14. [Getting Started & Running Tests](#getting-started--running-tests)
+15. [Deployment (Vercel)](#deployment-vercel)
+16. [Credits & Licenses](#credits--licenses)
+
+---
+
+## Why BriefReady?
+
+Creative studios, agencies, product managers, and freelancers routinely lose hours to vague requests like *"We need a modern website ASAP, flexible budget."* Requirements either get **silently guessed** or spark mid-project **scope creep** disputes.
+
+BriefReady enforces three strict rules:
+- **Quote what's confirmed** — Every extracted specification carries the client's exact UTF-16 span quote and line number (`Line N` / `Reply N`).
+- **Flag what's unclear & explicitly excluded** — Subjective terms (`ASAP`, `modern`, `premium`, `flexible`) are flagged automatically, and negations (`no blog`, `don't include SEO`) are routed into an **`Explicitly NOT included`** section instead of false positives.
+- **Keep manual edits separate from client words** — User edits are marked `[User-edited]`, never masquerading as client quotes.
+
+---
+
+## Key Features
+
+| Category | Capability |
+|---|---|
+| **Deterministic Engine (`js/analyzer.js`)** | Pure, reproducible rule-based NLP across 9 dimensions (`0/9`–`9/9` score), UTF-16 evidence provenance, negation detection, and vague-word highlighting — zero external API calls. |
+| **Pass 2 Reply Merge** | Paste one or more client replies (`Reply 1…N`) and re-run merge without silently overwriting conflicts; resolve timeline/budget/scope conflicts explicitly. |
+| **Explicitly NOT Included** | Dedicated `#sec-not-included` brief section (with matching outline counter entry & dashed crimson cards in Light/Dark modes) listing negated items with verbatim quotes. |
+| **Prioritized Questions** | Generates copy-ready client clarification messages grouped by priority (`P1` blocks scope/schedule → `P2` aligns effort/assets → `P3` style/platform/sign-off). |
+| **Full-State Share Links (`js/share.js`)** | Encodes compressed full brief state (`request` up to `50,000` chars, `replies`, `edits`, `exclusions`, optional `resolutions`) directly into `#br1.<payload>` URL fragments (max `8,000` URL chars). Read-only recipients re-run merge locally via `Share.hydratePayload()` and see upgraded scores (`Ready 7/9 (was 2/9)`) plus the **`incl. client answers (merged)`** chip. |
+| **Scope Drift Radar** | Compares any new mid-project client message against a locked **Agreed Baseline** to spot added features, timeline compression, or budget/platform shifts. |
+| **Exports & Print PDF (`js/export.js`)** | Clean plain-text, Markdown (`## Explicit exclusions`), JSON local backup/restore, and dedicated A4 print layout (`css/print.css`). |
+| **Editorial Stationery UI + Ambient Video** | Self-hosted **Bodoni Moda**, **Gelasio**, and **Raleway** variable `.woff2` fonts (SIL OFL 1.1), Light parchment & Dark espresso themes, WCAG-friendly contrast, `prefers-reduced-motion` support, and a seamless sunlit olive-branch ambient video backdrop (`Everywhere` default, configurable to `Sign-in` or `Off` in Settings). |
+| **Offline-Ready PWA (`sw.js`)** | Versioned app-shell cache (`briefready-shell-v7`) precaching HTML, CSS, JS, and all 5 `.woff2` fonts; bypasses HTTP `206 Partial Content` `<video>` range requests safely. |
+| **Zero External Requests** | Strict `vercel.json` CSP (`font-src 'self'`, `media-src 'self'`, `connect-src 'self'`). Verified `0` third-party network calls. |
+| **Demo-Only Role Sign-In** | Clearly badged **`DEMO ONLY — no real accounts`** with `"Demo account directory"` and `"Demo credentials stay on this device."` copy. |
+
+---
+
+## System Architecture Diagram
+
+```mermaid
+flowchart LR
+    subgraph Browser["User Browser (100% Client-Side, 0 External Requests)"]
+        UI["UI Shell & Hash Router<br/>index.html · js/app.js · js/icons.js"]
+        CSS["Editorial Stationery Styles<br/>css/styles.css · css/print.css · css/fonts.css"]
+        FONTS["Self-Hosted OFL Fonts<br/>5 x fonts/*.woff2 (223 KB)"]
+        VIDEO["Ambient Video Backdrop<br/>ambient-bg.webm / .mp4 + poster"]
+
+        subgraph Core["Pure JS Domain Modules"]
+            DATA["js/data.js<br/>Demo Accounts & Seeds"]
+            ENG["js/analyzer.js<br/>Pass 1/2 Engine & Radar"]
+            EXP["js/export.js<br/>Text / Markdown / Print"]
+            SHR["js/share.js<br/>#br1. Codec & Hydrator"]
+            STG["js/storage.js<br/>v1 Persistence Adapter"]
+        end
+
+        SW["Service Worker<br/>sw.js (briefready-shell-v7)<br/>Range-Safe Video Bypass"]
+        LS[("Browser localStorage<br/>briefready:v1:*<br/>(+ In-Memory Fallback)")]
+        URLFRAG["URL Fragment<br/>#br1.{base64url}<br/>(Never Sent to Server)"]
+    end
+
+    subgraph Edge["Vercel Edge / Hosting (Stateless, Zero Storage)"]
+        STATIC["Static File Hosting<br/>Strict CSP & Immutable Asset Headers"]
+        HEALTH["api/health.js<br/>GET / HEAD -> 200 JSON<br/>Other Methods -> 405"]
+    end
+
+    STATIC -- "HTTPS initial load" --> SW
+    SW <--> UI
+    UI --> CSS
+    CSS --> FONTS
+    UI --> VIDEO
+    UI <--> DATA
+    UI <--> ENG
+    UI --> EXP
+    UI <--> SHR
+    UI <--> STG
+    STG <--> LS
+    SHR <--> URLFRAG
+    HEALTH -. "Optional uptime probe<br/>(no user data, no-store)" .-> Edge
+```
+
+---
+
+## End-to-End Workflow Diagram
+
+The diagram below traces the complete lifecycle of a client request — from demo role sign-in through Pass 1 analysis, Pass 2 reply merging, brief approval, full-state sharing, and post-kickoff Scope Drift Radar scanning.
+
+```mermaid
+flowchart TD
+    START(["Open BriefReady"]) --> CHECK_HASH{"URL starts with<br/>#br1. ?"}
+
+    %% Read-only shared route
+    CHECK_HASH -- "Yes" --> DEC["Share.decode(hash)<br/>Size & prototype-pollution checks"]
+    DEC --> HYD["Share.hydratePayload(payload, Analyzer)<br/>Re-run local Pass 1 + Pass 2 merge"]
+    HYD --> SHARED["Render Read-Only Shared View<br/>Upgraded Score · 'incl. client answers (merged)'<br/>#shared-not-included · Print / Copy"]
+
+    %% Normal app route
+    CHECK_HASH -- "No" --> AUTH{"Local demo<br/>session exists?"}
+    AUTH -- "No" --> SIGNIN["#/signin — Sign in by role<br/>'DEMO ONLY — no real accounts'<br/>Select team member (autofill locally)"]
+    SIGNIN --> MIG["Save briefready_session_v1<br/>(Auto-migrate legacy demo names)"]
+    MIG --> TOUR{"Welcome tour<br/>seen?"}
+    TOUR -- "No" --> WEL["#/welcome — 3-Step Onboarding<br/>Quote · Flag · Ask"]
+    WEL --> NEWREQ
+    TOUR -- "Yes" --> NEWREQ
+    AUTH -- "Yes" --> NEWREQ["#/new — Paste or Upload .txt<br/>Client Message (up to 50,000 chars)"]
+
+    %% Pass 1 Analysis
+    NEWREQ --> VAL["Validate & Normalize<br/>Reject binary control / U+FFFD bursts"]
+    VAL --> P1["Pass 1: Analyzer.analyze()<br/>Deterministic Rule Extraction"]
+
+    P1 --> CONF["Confirmed Findings<br/>Exact UTF-16 quote + Line N"]
+    P1 --> UNCL["Unclear / Vague Terms<br/>ASAP · modern · flexible · premium"]
+    P1 --> EXCL["Negation Detection<br/>'no blog' · 'don't include SEO'"]
+    P1 --> MISS["Missing Dimensions<br/>Out of 9 Essentials"]
+
+    CONF & UNCL & EXCL & MISS --> SCORE["Compute Readiness Score (X / 9)<br/>Save per-project key in localStorage"]
+
+    %% Project Workspace Tabs
+    SCORE --> WS["Project Workspace Tabs<br/>#/project/:id/:tab"]
+    WS --> T_REQ["Request Tab<br/>Inline highlights + margin tags"]
+    WS --> T_FIND["Findings Tab<br/>Filter & pin verified evidence"]
+    WS --> T_Q["Questions Tab<br/>Prioritized P1 / P2 / P3 checklist<br/>Copy client message"]
+    WS --> T_BRIEF["Draft Brief Tab<br/>A4 layout · Inline manual edits<br/>#sec-not-included + Outline"]
+    WS --> T_CHK["Deliverables Checklist Tab<br/>Confirm & add custom items"]
+
+    %% Pass 2 Client Reply Loop
+    T_Q -- "Send questions to client" --> REPLY["#/project/:id/reply<br/>Paste Client Reply (up to 30 replies)"]
+    REPLY --> P2["Pass 2: Analyzer.analyze()<br/>Merge Request + All Replies"]
+    P2 --> CONFL{"Conflicting values<br/>detected?"}
+    CONFL -- "Yes" --> RES["#/project/:id/merged<br/>Side-by-side Conflict Resolver<br/>(Keep original / Accept reply)"]
+    RES --> T_BRIEF
+    CONFL -- "No" --> UPGRADE["Upgraded Score & Reply Badges<br/>(Reply 1, Reply 2...)"]
+    UPGRADE --> T_BRIEF
+
+    %% Outputs & Drift Radar
+    T_BRIEF --> OUT_EXP["Export Brief<br/>Plain Text · Markdown · Print/PDF · JSON"]
+    T_BRIEF --> OUT_SHR["Generate Full-State Share Link<br/>#br1.{compressed} (≤ 8,000 chars)"]
+    T_BRIEF --> LOCK["Lock Agreed Baseline<br/>Stamp: DRAFT → AGREED"]
+
+    LOCK --> RADAR["#/radar — Scope Drift Radar<br/>Paste new mid-project client message"]
+    RADAR --> SCAN["Compare vs Agreed Baseline<br/>Added Features · Deadline Shift · Budget Drift"]
+    SCAN --> REPORT["#/radar/scan — Drift Report<br/>Evidenced Impact & Client Reply Draft"]
+```
+
+<details>
+<summary><strong>Offline / Plain-Text Workflow Quick View (for viewers without Mermaid)</strong></summary>
+
+```text
+[Client Message / .txt] (<= 50k chars)
+          |
+          v
+[Pass 1: Deterministic Analyzer (js/analyzer.js)]
+   |-- Confirmed findings   (exact quote + Line N)
+   |-- Vague / unclear tags (ASAP, modern, flexible, premium)
+   |-- Negated exclusions   ("no blog", "no SEO" -> Explicitly NOT included)
+   '-- Missing essentials   (out of 9 dimensions -> Readiness X/9)
+          |
+          v
+[Prioritized Questions (P1 / P2 / P3)] ---> Send to client
+          |
+          v (Client replies back)
+[Pass 2: Reply Merge & Conflict Resolver]
+   |-- Re-scores readiness (e.g. 2/9 -> 7/9 or 8/9)
+   '-- Tags every answer with Reply N provenance (no silent overwrites)
+          |
+          v
+[Evidenced A4 Draft Brief + #sec-not-included + Checklist]
+   |---> Plain Text / Markdown / Print PDF / JSON Backup
+   |---> Full-State #br1. Share Link (re-merges locally in recipient browser)
+   '---> Lock Agreed Baseline ---> [Scope Drift Radar] (detects new creep)
+```
+
+</details>
+
+---
+
+## Full-State Share Link Flow (Sequence Diagram)
+
+Share links **never** transmit client briefs to any backend server. Browsers omit URL fragments (`#...`) from HTTP requests automatically.
+
+```mermaid
+sequenceDiagram
+    actor Sender as Sender (Team Member)
+    participant SApp as Sender Browser<br/>(js/app.js + js/share.js)
+    participant ShareUrl as Share URL<br/>code-crafters-alpha-ruby.vercel.app/#br1.{data}
+    participant RApp as Recipient Browser<br/>(Incognito / Zero localStorage)
+    actor Client as Recipient (Client / Judge)
+
+    Sender->>SApp: Click "Copy share link"
+    SApp->>SApp: Share.buildPayload(project, snapshot, checklist)<br/>Caps request ≤ 50k, replies ≤ 30 / 50k total
+    SApp->>SApp: Sanitize edits, exclusions & resolutions<br/>(Prototype-pollution guard)
+    SApp->>SApp: Deflate / UTF-8 encode -> Base64URL<br/>Enforce total URL ≤ 8,000 chars
+    SApp-->>Sender: Copy #br1.{payload} to clipboard
+
+    Sender->>Client: Send URL via chat / email
+    Client->>ShareUrl: Open link in browser
+    Note over ShareUrl,RApp: HTTP GET fetches static shell only —<br/>#br1. fragment stays strictly in browser!
+    ShareUrl->>RApp: hash = "#br1.{payload}"
+    RApp->>RApp: Share.decode(hash)<br/>Enforce MAX_DECODED_BYTES ≤ 128,000
+    RApp->>RApp: Share.hydratePayload(payload, Analyzer)<br/>Re-run Analyzer.analyze(request + replies)
+    RApp-->>Client: Render Read-Only Brief:<br/>Ready X/9 (was Y/9) · incl. client answers (merged)<br/>User-edited tags · #shared-not-included
+```
+
+---
+
+## Entity-Relationship (ER) Diagram
+
+> **Honest Persistence Note:** BriefReady has **no remote SQL/NoSQL database**. Every persisted record below is stored **client-side in browser `localStorage`** (with an automatic in-memory fallback when storage is blocked, e.g., sandboxed iframes). Derived analysis entities (`ANALYSIS_SNAPSHOT`, `FINDING`, `EVIDENCE_SPAN`, `CONFLICT`) are computed deterministically on the fly from `PROJECT.requestText` + `CLIENT_REPLY[]`.
+
+```mermaid
+erDiagram
+    DEMO_ACCOUNT {
+        string id PK "smeet | prince | shivansh | omkar | prafull"
+        string role "Design Lead, PM, Producer, Freelancer, Client"
+        string name "Full display name"
+        string firstName "Greeting / sender name"
+        string initials "Unique 2-letter avatar (SJ, PR, SG, OS, PS)"
+        string workspace "Studio / organization label"
+        string email UK "Local demo email (no real auth)"
+        string focus "Dashboard focus description"
+        string statusPill "Role-specific greeting pill label"
+        string statusIcon "Inline SVG icon key"
+    }
+
+    USER_SESSION {
+        string storageKey PK "briefready_session_v1"
+        string accountId FK "References DEMO_ACCOUNT.id"
+        string role "Active role label (editable)"
+        string name "Active name (editable)"
+        string firstName "First token of name"
+        string initials "Avatar initials"
+        string workspace "Active workspace"
+        string email "Active demo email"
+    }
+
+    USER_SETTINGS {
+        string storageKey PK "briefready_settings_v1"
+        string theme "light | dark | system"
+        string ambientVideo "everywhere | signin | off"
+        boolean reduceMotion "Pauses video & animations"
+        int textSize "Base reading size in px (default 17)"
+        boolean welcomeSeen "Stored in briefready_welcome_seen_v1"
+    }
+
+    STORAGE_INDEX {
+        string storageKey PK "briefready:v1:index"
+        int schemaVersion "1 (refuses unknown future versions)"
+        int rev "Cross-tab revision counter"
+        string_array projectIds "Ordered list of persisted PROJECT.id"
+        datetime updatedAt "Last mutation timestamp"
+    }
+
+    PROJECT {
+        string id PK "briefready:v1:project:{id}"
+        string title "Brief title"
+        string subtitle "Short summary line"
+        string clientName "Client organization name"
+        string sourceLabel "e.g. Client inquiry · Message"
+        string requestText "Raw Pass 1 text (max 50,000 chars)"
+        string statusOverride "null | agreed"
+        string_array pinnedFindings "Pinned FINDING.id values"
+        string_array addedQuestions "Added question keys"
+        string_array excludedQuestionIds "Dismissed question IDs"
+        string_array customQuestions "User-authored questions"
+        json resolutions "Map: conflictKey -> chosen resolution"
+        json checklistOverrides "Map: itemId -> confirmed boolean"
+        datetime createdAt "ISO-8601 timestamp"
+        datetime updatedAt "ISO-8601 timestamp"
+    }
+
+    CLIENT_REPLY {
+        string id PK "e.g. r1, r2 (max 30 per project)"
+        string projectId FK "Parent PROJECT.id"
+        string label "e.g. Client reply 1"
+        string text "Raw reply text (50,000 chars total cap)"
+        datetime receivedAt "Optional ISO-8601 timestamp"
+    }
+
+    DRAFT_EDITS {
+        string projectId PK,FK "Embedded in PROJECT.draftEdits"
+        string overview "Manual overview override"
+        string audience "Manual audience override"
+        string look_and_feel "Manual visual direction override"
+        string timeline "Manual launch date override"
+        string budget "Manual budget range override"
+        string hosting "Manual platform/hosting override"
+        string approval "Manual sign-off owner override"
+    }
+
+    EDIT_HISTORY_ENTRY {
+        int seq PK "Undo/redo stack index"
+        string projectId FK "Embedded in editHistory / editFuture"
+        string field "One of 7 ALLOWED_EDIT_KEYS"
+        string prevValue "Value before edit"
+        string nextValue "Value after edit"
+        datetime editedAt "ISO-8601 timestamp"
+    }
+
+    CUSTOM_CHECKLIST_ITEM {
+        string id PK "Embedded in PROJECT.customChecklistItems"
+        string projectId FK "Parent PROJECT.id"
+        string label "Deliverable description"
+        boolean confirmed "Sign-off status"
+    }
+
+    AGREED_BASELINE {
+        string projectId PK,FK "Embedded in PROJECT.agreedBaseline"
+        string title "Locked baseline title"
+        datetime agreedAt "ISO-8601 lock timestamp"
+        string agreedDateLabel "e.g. 12 Nov"
+        int score "Baseline readiness score (0..9)"
+        boolean verified "Verified baseline flag"
+        boolean isSampleBaseline "True for pre-staged Bakery demo"
+        json specs "pages, features, timeline, budget, style, hosting, approval, audience"
+        json summaryItems "Key-value display cards"
+    }
+
+    RADAR_SCAN {
+        string storageKey PK "briefready_last_radar_v1"
+        string projectId FK "Scanned PROJECT.id"
+        string messageText "New client message evaluated"
+        string severity "none | low | medium | high"
+        json driftItems "Added scope, deadline shifts, budget changes"
+        datetime scannedAt "ISO-8601 timestamp"
+    }
+
+    ANALYSIS_SNAPSHOT {
+        string projectId FK "Derived in memory (not persisted)"
+        boolean ok "False only on unreadable binary input"
+        int score "Confirmed dimensions count (0..9)"
+        int totalDimensions "9"
+        json dimensionResults "Status per 9 dimensions"
+    }
+
+    FINDING {
+        string id PK "e.g. f-conf-1, f-excl-1 (derived)"
+        string dimension "One of 9 dimension keys"
+        string topicKey "Normalized topic identifier"
+        string label "Human-readable extracted label"
+        string normalizedValue "Canonical comparison key"
+        string status "confirmed | unclear | excluded | missing"
+        string priority "P1 | P2 | P3 (when unclear/missing)"
+    }
+
+    EVIDENCE_SPAN {
+        string findingId FK "Parent derived FINDING.id"
+        string sourceType "request | reply"
+        string sourceId "Originating reply id or 'request'"
+        int start "UTF-16 start offset"
+        int end "UTF-16 end offset"
+        int line "1-based line number"
+        string quote "Exact verbatim substring"
+    }
+
+    SHARE_PAYLOAD {
+        string hash PK "#br1.{base64url} (URL fragment, ≤ 8,000 chars)"
+        int v "Codec version (1)"
+        string id FK "Source PROJECT.id"
+        string title "Brief title (≤ 90 chars)"
+        string stamp "DRAFT | AGREED"
+        int score "Score at encode time (re-computed on hydrate)"
+        string request "Full requestText (≤ 50,000 chars)"
+        json replies "Sanitized CLIENT_REPLY[] (≤ 30)"
+        json edits "Sanitized DRAFT_EDITS (7 allowed keys)"
+        json exclusions "Sanitized verbatim excluded findings"
+        json resolutions "Optional conflict resolutions map"
+        json checklist "Up to 14 checklist items"
+    }
+
+    DEMO_ACCOUNT ||--o| USER_SESSION : "autofills locally"
+    STORAGE_INDEX ||--o{ PROJECT : "indexes via projectIds"
+    PROJECT ||--o{ CLIENT_REPLY : "merges (0..30)"
+    PROJECT ||--|| DRAFT_EDITS : "stores manual overrides"
+    PROJECT ||--o{ EDIT_HISTORY_ENTRY : "tracks undo/redo"
+    PROJECT ||--o{ CUSTOM_CHECKLIST_ITEM : "includes"
+    PROJECT ||--o| AGREED_BASELINE : "locks baseline"
+    AGREED_BASELINE ||--o{ RADAR_SCAN : "compared against"
+    PROJECT ||--|| ANALYSIS_SNAPSHOT : "derives deterministically"
+    ANALYSIS_SNAPSHOT ||--o{ FINDING : "contains"
+    FINDING ||--|{ EVIDENCE_SPAN : "backed by verbatim quotes"
+    PROJECT ||--o{ SHARE_PAYLOAD : "serializes into #br1. URL"
+```
+
+<details>
+<summary><strong>Offline / Plain-Text ER Map &amp; <code>localStorage</code> Key Inventory</strong></summary>
+
+```text
+[DEMO_ACCOUNT] (5 static team profiles in js/data.js)
+       | 1..0..1
+       v
+[USER_SESSION]           key: briefready_session_v1
+[USER_SETTINGS]          key: briefready_settings_v1
+[WELCOME_FLAG]           key: briefready_welcome_seen_v1
+[RADAR_SCAN]             key: briefready_last_radar_v1
+
+[STORAGE_INDEX]          key: briefready:v1:index  (rev counter + projectIds[])
+       | 1..N
+       v
+[PROJECT]                key: briefready:v1:project:<id>
+  |-- 1..N  [CLIENT_REPLY]           (embedded replies[], max 30 / 50k chars)
+  |-- 1..1  [DRAFT_EDITS]            (embedded draftEdits: 7 whitelisted fields)
+  |-- 1..N  [EDIT_HISTORY_ENTRY]     (embedded editHistory[] & editFuture[])
+  |-- 1..N  [CUSTOM_CHECKLIST_ITEM]  (embedded customChecklistItems[])
+  |-- 1..0..1 [AGREED_BASELINE]      (embedded agreedBaseline -> used by RADAR_SCAN)
+  |-- 1..1  [ANALYSIS_SNAPSHOT]      (ephemeral in-memory)
+  |           '-- 1..N [FINDING] --> 1..N [EVIDENCE_SPAN] (verbatim UTF-16 quotes)
+  '-- 1..N  [SHARE_PAYLOAD]          (ephemeral URL fragment #br1.<base64url>)
+```
+
+</details>
+
+### `localStorage` Key Inventory
+
+| Key | Purpose | Resilience Feature |
+|---|---|---|
+| `briefready:v1:index` | Project ID registry, `schemaVersion: 1`, cross-tab `rev` counter | Refuses overwriting newer future schema versions; triggers cross-tab conflict banner |
+| `briefready:v1:project:<id>` | Individual per-project JSON document | Isolates corruption; backs up unparseable raw JSON for recovery export |
+| `briefready_projects_v1` | Legacy monolithic key | Auto-migrated cleanly to per-project `v1` keys on startup |
+| `briefready_session_v1` | Active local demo profile | Auto-upgrades legacy placeholder/old demo names to current team names while preserving custom-typed names |
+| `briefready_settings_v1` | `theme`, `ambientVideo`, `reduceMotion`, `textSize` | Defaults: `light`, `everywhere`, `false`, `17` |
+| `briefready_welcome_seen_v1` | Tracks completion of 3-step onboarding tour | Re-openable anytime from the account menu |
+| `briefready_last_radar_v1` | Most recent Scope Drift Radar scan snapshot | Restorable across reloads |
+
+---
+
+## 9 Brief Readiness Dimensions
+
+Every request is evaluated deterministically out of **9 essential dimensions**:
+
+| # | Dimension Key | Label | Default Priority | Impact |
+|---|---|---|---|---|
+| 1 | `deliverables` | Deliverables | `P1` | Blocks scope |
+| 2 | `features` | Features | `P1` | Blocks scope |
+| 3 | `timeline` | Timeline | `P1` | Blocks schedule |
+| 4 | `audience` | Audience and goal | `P2` | Defines audience |
+| 5 | `content` | Content and assets | `P2` | Clarifies assets |
+| 6 | `budget` | Budget | `P2` | Aligns effort |
+| 7 | `look_and_feel` | Look and feel | `P3` | Visual direction |
+| 8 | `hosting` | Hosting and platform | `P3` | Platform setup |
+| 9 | `approval` | Approval and “done” | `P3` | Defines sign-off *(supports 1–3 word names)* |
+
+---
+
+## Demo Accounts & Team
+
+> **Badge shown in UI:** `DEMO ONLY — no real accounts` · All demo credentials stay strictly on your device (default demo passcode: `briefready-demo-2026`). No passwords or user profiles are ever sent to a server.
+
+| # | Role | Team Member | Avatar | Workspace | Demo Email |
+|---|---|---|---|---|---|
+| 1 | **Design Lead** *(default)* | **Smeet Jariwala** | `SJ` | Studio North | `smeet@studionorth.co` |
+| 2 | **Product Manager** | **Prince Rana** | `PR` | Kestrel Labs | `prince@kestrellabs.io` |
+| 3 | **Agency Producer** | **Shivansh Gupta** | `SG` | Forma Works | `shivansh@formaworks.com` |
+| 4 | **Solo Freelancer** | **Omkar Solat** | `OS` | Independent | `omkar@omkarcreative.design` |
+| 5 | **Client** | **Prafull Mayank Singh** | `PS` | Crumb & Co. Bakery | `prafull@crumbandco.com` |
+
+---
+
+## Application Routes
+
+BriefReady uses client-side hash routing so every route works on static hosting, offline PWAs, and `file://`:
+
+| Hash Route | View |
+|---|---|
+| `#/signin` | Role-based demo sign-in directory (`DEMO ONLY — no real accounts`) |
+| `#/welcome` | 3-step onboarding walkthrough (*Quote · Flag · Ask*) |
+| `#/new` | New client request composer (paste / `.txt` upload / 3 clickable examples) |
+| `#/history` | All saved local briefs with search, status chips & delete confirmation |
+| `#/project/:id/request` | Highlighted original request with inline margin annotations |
+| `#/project/:id/findings` | Filterable findings list (Confirmed / Unclear / Missing / Excluded) |
+| `#/project/:id/questions` | Prioritized `P1`/`P2`/`P3` clarification questions + copyable email draft |
+| `#/project/:id/brief` | A4 draft brief with inline editable fields, **`#sec-not-included`**, and outline |
+| `#/project/:id/checklist` | Deliverables confirmation checklist + custom item creation |
+| `#/project/:id/reply` | Pass 2 client reply intake + sample reply presets |
+| `#/project/:id/merged` | Side-by-side Pass 1 vs Pass 2 merge summary & conflict resolver |
+| `#/radar` & `#/radar/scan` | Scope Drift Radar baseline comparison & drift report |
+| `#/settings` | Theme (`Light`/`System`/`Dark`), Ambient video (`Everywhere`/`Sign-in`/`Off`), Reduce motion, Text size, Privacy, JSON Backup/Restore, PWA Install & About |
+| `#/states` | Interactive system-states preview (offline banner, empty/error demos) |
+| `#/shared/:id` | Local project read-only share preview |
+| `#br1.<payload>` | **Portable full-state shared brief link** (re-merges locally in any browser) |
+
+---
+
+## API Reference (`/api/health`)
+
+BriefReady ships a single, **stateless, read-only** Vercel Node.js serverless function (`api/health.js`) strictly for deployment health checks — zero database, zero cookies, zero user data.
+
+- **Live Endpoint:** [https://code-crafters-alpha-ruby.vercel.app/api/health](https://code-crafters-alpha-ruby.vercel.app/api/health)
+- **Allowed Methods:** `GET`, `HEAD`
+- **Cache Header:** `Cache-Control: no-store, max-age=0`
+- **Quick Check:**
+  ```bash
+  curl -i https://code-crafters-alpha-ruby.vercel.app/api/health
+  # Disallowed method check -> 405 Method Not Allowed (Allow: GET, HEAD)
+  curl -i -X POST https://code-crafters-alpha-ruby.vercel.app/api/health
+  ```
+- **Response (`200 OK`):**
+
+```json
+{
+  "ok": true,
+  "service": "briefready",
+  "version": "1.1",
+  "mode": "local-first",
+  "storage": "none",
+  "persistence": "client-side (browser localStorage only)",
+  "readOnly": true,
+  "externalRequests": false,
+  "timestamp": "2026-12-08T15:30:00.000Z"
+}
+```
+
+- **Disallowed Methods (`POST`, `PUT`, `DELETE`, `PATCH`):** Returns `405 Method Not Allowed` with `Allow: GET, HEAD`.
+
+---
+
+## Security, Privacy & CSP
+
+Configured directly in `vercel.json`:
+
+- **Content-Security-Policy:**
+  ```text
+  default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+  font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self';
+  worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
+  form-action 'none'; frame-ancestors 'self'
+  ```
+- **Additional Headers:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, strict `Permissions-Policy` (`camera=(), microphone=(), geolocation=(), payment=(), usb=()`).
+- **Cache Controls:** Immutable 1-year caching for `/fonts/(.*)` and `/assets/(.*)`; `no-store` for `/api/(.*)` and `/sw.js`.
+- **XSS & Payload Safety:** All dynamic strings are HTML-escaped before insertion; `js/share.js` strips `__proto__` / `constructor` / `prototype` keys and enforces hard bounds:
+  - `MAX_URL_LENGTH = 8,000` chars
+  - `MAX_REQUEST_CHARS = 50,000` chars
+  - `MAX_REPLIES_TOTAL_CHARS = 50,000` chars (`MAX_REPLIES_COUNT = 30`)
+  - `MAX_DECODED_BYTES = 128,000` bytes
+
+---
+
+## Project Structure
+
+```text
+briefready-video/
+├── index.html                           # Single-page shell with inline favicons & ambient <video>
+├── manifest.webmanifest                 # PWA manifest metadata
+├── sw.js                                # Service worker (briefready-shell-v7, range-safe video bypass)
+├── vercel.json                          # Strict CSP, immutable font/asset headers, /api no-store
+├── README.md                            # Project documentation, workflow & ER diagrams
+├── api/
+│   └── health.js                        # Read-only Vercel serverless health endpoint (200 / 405)
+├── assets/
+│   ├── ambient-bg.webm                  # Seamless VP9 ambient olive-branch video (159 KB)
+│   ├── ambient-bg.mp4                   # Seamless H.264 fallback video (694 KB)
+│   └── ambient-bg-poster.jpg            # Instant first-paint poster frame (26 KB)
+├── css/
+│   ├── fonts.css                        # Local @font-face declarations (zero external URLs)
+│   ├── styles.css                       # Editorial Stationery design system, Light/Dark & animations
+│   └── print.css                        # Clean A4 print / Save PDF stylesheet (hides ambient video)
+├── fonts/                               # Self-hosted SIL OFL 1.1 latin variable WOFF2 fonts (223 KB)
+│   ├── bodoni-moda-latin-normal.woff2
+│   ├── bodoni-moda-latin-italic.woff2
+│   ├── gelasio-latin-normal.woff2
+│   ├── gelasio-latin-italic.woff2
+│   └── raleway-latin-normal.woff2
+├── js/
+│   ├── icons.js                         # Inline SVG icon library
+│   ├── data.js                          # 5 team demo accounts, onboarding steps, examples & seeds
+│   ├── analyzer.js                      # Deterministic 9-dimension analyzer, negation & Drift Radar
+│   ├── storage.js                       # v1 per-project localStorage adapter + corruption recovery
+│   ├── share.js                         # #br1. full-state URL codec & local merge hydrator
+│   ├── export.js                        # Plain text, Markdown, JSON backup & print formatters
+│   └── app.js                           # Hash router, UI views, modals, drawers & video controller
+└── tests/
+    └── briefready.test.js               # 87 automated tests across 9 suites (Node native test runner)
+```
+
+---
+
+## Getting Started & Running Tests
+
+No `npm install` or bundler is required — requires only **Node.js `>= 18`** (for running the native test suite or serving locally).
+
+### 1. Run Locally (with Range `206` video & `/api/health`)
+
+```bash
+cd briefready-video
+npx vercel dev
+```
+
+Or serve purely as static files with Python (without `/api/health`):
+
+```bash
+cd briefready-video
+python3 -m http.server 4175
+# Open http://localhost:4175
+```
+
+### 2. Run the Automated Test Suite (`87 / 87`)
+
+```bash
+node --test tests/briefready.test.js
+```
+
+**Test Suites Covered (9 Suites · 87 Tests):**
+1. Input validation & normalization
+2. Evidence & UTF-16 span provenance
+3. Detection rules & 9 dimensions
+4. Negation & explicit exclusions
+5. Determinism & purity
+6. Pass 2 reply merge, conflicts & immutable snapshots
+7. Storage v1 per-project persistence & recovery
+8. Share URL-fragment codec & exports
+9. Scope Drift Radar, security, PWA, demo accounts, `api/health.js`, self-hosted fonts & performance
+
+### 3. Syntax Check All JS Files
+
+```bash
+for f in js/*.js api/*.js sw.js tests/*.js; do node --check "$f" || exit 1; done
+```
+
+---
+
+## Deployment (Vercel)
+
+- **Live Production Deployment:** [https://code-crafters-alpha-ruby.vercel.app/](https://code-crafters-alpha-ruby.vercel.app/)
+
+To deploy or update your own instance:
+1. Push the `briefready-video/` directory to your GitHub repository (or run `npx vercel --prod` directly inside `briefready-video/`).
+2. **Framework Preset:** `Other` (no build command needed; output directory is `.`).
+3. Verify after deploy:
+   - Open [`/`](https://code-crafters-alpha-ruby.vercel.app/) → confirm `DEMO ONLY — no real accounts` badge, all 5 team demo names (`Smeet Jariwala`, `Prince Rana`, `Shivansh Gupta`, `Omkar Solat`, `Prafull Mayank Singh`), self-hosted fonts, ambient `.webm`/`.mp4` (`206 Partial Content`), and `0` third-party calls in DevTools Network tab.
+   - Open [`/api/health`](https://code-crafters-alpha-ruby.vercel.app/api/health) → confirm `200 OK` JSON with `"mode": "local-first"`, `"storage": "none"`, and `Cache-Control: no-store, max-age=0`.
+   - Test a merged brief share link (`#br1....`) in an **Incognito** window → confirm upgraded score and **`incl. client answers (merged)`** chip render locally.
+
+---
+
+## Credits & Licenses
+
+- **Team:** Smeet Jariwala · Prince Rana · Shivansh Gupta · Omkar Solat · Prafull Mayank Singh
+- **Typography (Self-Hosted):**
+  - *Bodoni Moda* — Indestructible Type (SIL Open Font License 1.1)
+  - *Gelasio* — Eben Sorkin (SIL Open Font License 1.1)
+  - *Raleway* — The League of Moveable Type (SIL Open Font License 1.1)
+- **Icons:** Custom inline SVGs (`js/icons.js`, zero external icon font calls)

@@ -6,7 +6,7 @@
 
 **Version:** `1.1` · **Stack:** Pure Vanilla HTML / CSS / JS (Zero Build Step, Zero Frameworks) · **Architecture:** Local-First PWA (`0` External Requests) · **Tests:** `87 / 87` Passing (`node --test`) · **Hosting:** Vercel Static + Read-Only Serverless `/api/health`
 
-**BriefReady** turns messy, ambiguous client messages (chats, emails, intake notes) into **evidenced draft briefs**, **verbatim exclusion lists**, **prioritized clarification questions**, **merged Pass 2 updates**, **full-state serverless share links**, and **Scope Drift Radar** checks — **100% locally inside the user's browser** with zero remote database, zero third-party CDNs, and zero AI guesswork.
+**BriefReady** turns messy, ambiguous client messages (chats, emails, intake notes) into **evidenced draft briefs**, **verbatim exclusion lists**, **prioritized clarification questions**, **merged Pass 2 updates**, **full-state serverless share links**, and **Scope Drift Radar** checks — **100% locally inside the user's browser** with 0 remote database, zero third-party CDNs, and zero AI guesswork.
 
 ---
 

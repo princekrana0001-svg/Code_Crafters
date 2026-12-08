@@ -4,9 +4,9 @@
 
 A **local-first, deterministic web app** (installable PWA). Zero runtime dependencies, no build step, no accounts, no database — the request never leaves the browser.
 
-🔴 **Live:** https://briefready-project.vercel.app 
+🔴 **Live:** [https://briefready-project.vercel.app](https://code-crafters-alpha-ruby.vercel.app/) 
 
-🩺 **Health (read-only):** https://briefready-project.vercel.app/api/health 
+🩺 **Health (read-only):** https://code-crafters-alpha-ruby.vercel.app/api/health 
 
 📦 Repo: this repository (public)
 
@@ -55,8 +55,8 @@ The suite covers 9 groups: input validation · UTF-16 span provenance · detecti
 Verify after deploy:
 
 ```bash
-curl -I https://<project>.vercel.app          # 200 + CSP headers
-curl -s https://<project>.vercel.app/api/health # {"ok":true,...}
+curl -I https://code-crafters-alpha-ruby.vercel.app/         # 200 + CSP headers
+curl -s https://code-crafters-alpha-ruby.vercel.app/api/health # {"ok":true,...}
 # then open the URL in an incognito window and run the smoke flow below
 ```
 

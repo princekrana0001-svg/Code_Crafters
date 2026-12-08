@@ -4,7 +4,7 @@
 
 A **local-first, deterministic web app** (installable PWA). Zero runtime dependencies, no build step, no accounts, no database — the request never leaves the browser.
 
-🔴 **Live:** [https://briefready-project.vercel.app](https://code-crafters-alpha-ruby.vercel.app/) 
+🔴 **Live:** https://code-crafters-alpha-ruby.vercel.app/
 
 🩺 **Health (read-only):** https://code-crafters-alpha-ruby.vercel.app/api/health 
 

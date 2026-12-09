@@ -675,7 +675,7 @@ To deploy or update your own instance:
 
 ## Credits & Licenses
 
-- **Team:** Smeet Jariwala · Prince Rana · Shivansh Gupta · Omkar Solat · Prafull Mayank Singh
+- **Team:** Prafull Mayank Singh · Smeet Jariwala · Prince Rana · Shivansh Gupta · Omkar Solat · 
 - **Typography (Self-Hosted):**
   - *Bodoni Moda* — Indestructible Type (SIL Open Font License 1.1)
   - *Gelasio* — Eben Sorkin (SIL Open Font License 1.1)

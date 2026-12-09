@@ -681,4 +681,3 @@ To deploy or update your own instance:
   - *Gelasio* — Eben Sorkin (SIL Open Font License 1.1)
   - *Raleway* — The League of Moveable Type (SIL Open Font License 1.1)
 - **Icons:** Custom inline SVGs (`js/icons.js`, zero external icon font calls)
-
